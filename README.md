@@ -138,10 +138,7 @@ Pour développer ce chat, du code vous est fourni dans le fichier `/src/main.js`
 Comme vu en cours de qualité de dev, il est important de séparer le domaine (cœur métier du logiciel) des frameworks et librairies. On va donc commencer par créer notre espace de nommage `"domain"`.
 
 1. **Créez un dossier `/src/domain`**
-2. **Pour distinguer les différents utilisateurs de notre chat, codez une classe `Author` dans un module `/src/domain/Author.js`**, exportée par défaut
-
-	Cette classe aura pour le moment un seul attribut appelé `name` rempli via le constructeur de la classe.
-3. **Créez ensuite un fichier de test nommé `ChatRepository.test.js`** (_dans `/src/domain/`_) et ajoutez-y le test suivant :
+2. **Créez ensuite un fichier de test nommé `ChatRepository.test.js`** (_dans `/src/domain/`_) et ajoutez-y le test suivant :
 
 	```js
 	import assert from 'node:assert/strict';
@@ -171,7 +168,7 @@ Comme vu en cours de qualité de dev, il est important de séparer le domaine (c
 
 	<img src="images/readme/test-chatrepository-error.png">
 
-4. **A l'aide du test ci-dessus, développez la classe `ChatRepository` de manière à ce que le test passe au vert :**
+3. **A l'aide du test ci-dessus, développez la classe `ChatRepository` de manière à ce que le test passe au vert :**
 
 	<img src="images/readme/test-chatrepository-success.png">
 

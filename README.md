@@ -12,7 +12,10 @@ _**Dans ce nouveau TP, nous allons nous poser deux minutes pour essayer de voir 
 - [A. Préparatifs](#a-préparatifs)
 - [C. Node test runner](#c-node-test-runner)
 - [D. Des classes, des interfaces et des espaces de nommage](#d-des-classes-des-interfaces-et-des-espaces-de-nommage)
-- [Résumé](#résumé)
+	- [D.1. Domaine](#d1-domaine)
+	- [D.2. Intégration](#d2-intégration)
+	- [D.3. BroadcastChannel](#d3-broadcastchannel)
+- [E. Cahier des charges final](#e-cahier-des-charges-final)
 
 # A. Préparatifs
 
@@ -122,342 +125,147 @@ Tentez maintenant `npm run test:watch` : le script ne vous rend pas la main et r
 
 # D. Des classes, des interfaces et des espaces de nommage
 
-TBD
-TBD
-TBD
-TBD
+Maintenant que vos environnements de dev et de test sont prêts, nous allons pouvoir commencer à développer notre application en appliquant les principes vus en cours de qualité de dev.
 
-Comme vu en cours de qualité de dev, il est important de séparer le domaine (cœur métier du logiciel) des frameworks et
-librairies. On va donc commencer par créer notre espace de nommage domain. Créez un dossier `server/src/domain` on va y
-déposer notre première classe, la classe `Author` comme en java la convention, c'est de mettre les noms de classe en
-UpperCamelCase.
+**L'objectif de ce TP est en effet de développer une petite application de chat.**
 
-Créez un fichier `server/src/domain/chat.ts` qui va déclarer et exporter le type `Author`. L'auteur d'un message à 2
-attributs `name` de type string et `id` de type string
+Pour développer ce chat, du code vous est fourni dans le fichier `/src/main.js` : vous y trouverez déjà :
+- un début de boucle d'affichage des messages (_fonction `render()` qui utilise une fonction définie dans le module `/src/renderMessageList.js`_).
+- et la gestion du formulaire d'ajout de message (_fonction `handleFormSubmit`_)
 
-Ce qui donne :
 
-```typescript
-export class Author {
-	id: string;
-	name: string;
+## D.1. Domaine
+Comme vu en cours de qualité de dev, il est important de séparer le domaine (cœur métier du logiciel) des frameworks et librairies. On va donc commencer par créer notre espace de nommage `"domain"`.
 
-	constructor(id: string, name: string) {
-		this.id = id;
-		this.name = name;
-	}
-}
-```
+1. **Créez un dossier `/src/domain`**
+2. **Pour distinguer les différents utilisateurs de notre chat, codez une classe `Author` dans un module `/src/domain/Author.js`**, exportée par défaut
 
-Par défaut les attributs sont publics en TypeScript, il lui faut malgré tout un constructeur pour être certain que les
-champs ne soient pas nuls. Pour ajouter un attribut optionnel un surnom par exemple, on utilise la syntaxe suivante :
+	Cette classe aura pour le moment un seul attribut appelé `name` rempli via le constructeur de la classe.
+3. **Créez ensuite un fichier de test nommé `ChatRepository.test.js`** (_dans `/src/domain/`_) et ajoutez-y le test suivant :
 
-```typescript
-nickName ? : string
-```
+	```js
+	import assert from 'node:assert/strict';
+	import { describe, it } from 'node:test';
+	import ChatRepository from './ChatRepository.js';
 
-En TypeScript il existe 4 modifieurs de visibilité :
-
-- private : accessible uniquement dans la classe,
-- protected : accessible dans les classes héritées,
-- public : accessible partout,
-- static : accessible au niveau de la classe plutôt que d’une instance (Comme en java).
-
-On va ajouter un nouveau test pour vérifier qu'à la réception de l'événement 'join' on enregistre bien dans notre '
-repository' l'auteur correspondant. Créez dans le domain un fichier `chat.test.ts` avec ce contenu
-
-```typescript
-import { Author, ChatServer, MessagesRepository, SimpleMessagesRepository } from './chat';
-
-describe('When receive', () => {
-	describe('join event', () => {
-		it('should save the author', function() {
-			const messagesRepository: MessagesRepository = new SimpleMessagesRepository();
-			const chatServer = new ChatServer(messagesRepository);
-			chatServer.onReceive({ type: 'join', name: 'Linus', authorId: '1' });
-			expect(messagesRepository.getAuthorNameFor('1')).toEqual('Linus');
+	describe('ChatRepository', () => {
+		it('should save message', () => {
+			const chatRepository = new ChatRepository();
+			chatRepository.addMessage('Say my name !', 'Walter');
+			assert.deepStrictEqual(
+				chatRepository.messageHistory,
+				[
+					{ author: 'Walter', text: 'Say my name !' },
+				]
+			);
 		});
 	});
-});
-```
+	```
 
-Ce test nous apprend plusieurs choses :
+	> _**NB :** on utilise cette fois la méthode [`assert.deepStrictEqual()` (doc)](https://nodejs.org/api/assert.html#assertdeepstrictequalactual-expected-message) qui permet de comparer l'équivalence de deux objets, propriété par propriété._
 
-- Toutes les données sont enregistrées dans un repository respectant l'interface `MessagesRepository`
-- `ChatServer` s'initialise avec un repository en paramètre du constructeur
-- notre `SimpleMessagesRepository` implémente l'interface `MessagesRepository`
-- `MessagesRepository` présente 1 méthode `getAuthorNameFor`
-- la méthode `onReceive` de `ChatServer` prend en paramètre un message venant du client composé d'un attribut type, d'un
-  attribut name et d'un attribut authorId.
+	Ce test va vous guider dans le développement d'une classe `ChatRepository` dont le rôle sera de gérer toute la logique "métier" de notre chat (envoi/réception/récupération de l'historique, etc.).
 
-Je vous propose les implémentations suivantes :
 
-```typescript
-export class ChatServer {
-	private _repository: MessagesRepository;
+	Pour que ce nouveau test soit pris en compte, stoppez puis relancez la commande `npm run test:watch`. En principe une erreur doit s'afficher puisque la classe ChatRepository n'existe pas encore !
 
-	constructor(messagesRepository: MessagesRepository) {
-		this._repository = messagesRepository;
+	<img src="images/readme/test-chatrepository-error.png">
+
+4. **A l'aide du test ci-dessus, développez la classe `ChatRepository` de manière à ce que le test passe au vert :**
+
+	<img src="images/readme/test-chatrepository-success.png">
+
+## D.2. Intégration
+
+**Maintenant que votre classe métier fonctionne et que son test est OK, c'est le moment de l'utiliser dans votre application !**
+
+1. **Instanciez la classe dans votre `main.js` et :**
+	- utilisez la méthode `addMessage()` dans la fonction `handleFormSubmit()`
+	- utilisez la propriété `messageHistory` dans la fonction `render()`
+
+	Normalement, si vous ne touchez pas à la fonction `renderMessage()`, le texte que vous tapez dans le champ de saisie et votre nom d'utilisateur seront ignorés :
+
+	<img src="images/readme/rendermessage-en-dur.png">
+
+	En effet, la fonction `renderMessage`, utilisée dans la fonction `renderMessageList()` retourne pour le moment un code HTML "en dur" et ignore le message qui lui est passé en paramètre. On va voir dans le point suivant comment régler ça à l'aide là aussi d'un test.
+
+2. **Pour faire en sorte que `renderMessage()` fonctionne comme attendu, ajoutez un test dans un fichier `src/renderMessageList.test.js` avec le code suivant :**
+
+	```js
+	import assert from 'node:assert/strict';
+	import { describe, it } from 'node:test';
+	import { renderMessage } from './renderMessageList.js';
+	/**
+	 * Permet de nettoyer une chaîne HTML des tabulations et retours à la ligne
+	 * afin de comparer plus facilement l'égalité de deux chaînes.
+	 * @param htmlString la chaîne HTML à nettoyer
+	 * @return la chaîne nettoyée
+	 */
+	function sanitizeHtml(htmlString){
+		return htmlString.replaceAll(/[\n|\t]/g, '');
 	}
 
-	onReceive(clientMessage: { name: string; type: string, authorId: string }) {
-		return undefined;
-	}
-}
-```
-
-```typescript
-export interface MessagesRepository {
-	getAuthorNameFor(authorId: string): string;
-}
-```
-
-```typescript
-export class SimpleMessagesRepository implements MessagesRepository {
-	private _authors: { [id: string]: Author } = {};
-
-	addAuthor(author: Author): void {
-	}
-
-	getAuthorNameFor(authorId: string): string {
-		return '';
-	}
-}
-```
-
-Faisons passer ce test au vert sans mauvaise fois. Je vous propose cette implémentation :
-
-```typescript
-export class ChatServer {
-	private _repository: MessagesRepository;
-
-	constructor(messagesRepository: MessagesRepository) {
-		this._repository = messagesRepository;
-	}
-
-	onReceive(clientMessage: { name: string; type: string, authorId: string }) {
-		this._repository.addAuthor({
-			id: clientMessage.authorId,
-			name: clientMessage.name,
+	describe('renderMessage', () => {
+		it('should return the right html markup', () => {
+			const message = {text: 'Say my name !', author: 'Walter'};
+			const expectedHtml = sanitizeHtml(`<article class="me">
+					<p class="author">Walter</p>
+					<p class="message">Say my name !</p>
+				</article>`);
+			assert.strictEqual(sanitizeHtml(renderMessage(message)), expectedHtml);
 		});
-		return;
-	}
-}
-
-export interface MessagesRepository {
-	addAuthor(author: Author): void;
-
-	getAuthorNameFor(authorId: string): string;
-}
-```
-
-```typescript
-export class SimpleMessagesRepository implements MessagesRepository {
-	private _authors: { [id: string]: Author } = {};
-
-	addAuthor(author: Author): void {
-		this._authors[author.id] = author;
-	}
-
-	getAuthorNameFor(authorId: string): string {
-		return this._authors[authorId].name;
-	}
-}
-```
-
-Ce code nous apprend une chose sur typescript :
-
-- il est possible de créer un `Author` sans passer par `new Author` il est possible de directement construire un
-  objet `{ id: '1', name: 'Linus' }` ça n'est possible que parce que les attributs sont
-  publics.
-
-Pour l'instant, il est possible de passer toute l'œuvre de Shakespeare comme type de MessageClient. Limitons ça.
-
-On commence par définir un type alias `ClientMessage`, c'est-à-dire un nom pour représenter une structure sans méthode
-avec que des attributs publics ou un type natif.
-
-```typescript
-type ClientMessage = { name: string; type: string, authorId: string };
-```
-
-Nous pouvons même aller un peu plus loin et spécifier que nous n'avons pour l'instant que la string 'join'
-comme `ClientMessage.type`
-
-```typescript
-type Join = 'join';
-type ClientMessage = { name: string; type: Join, authorId: string };
-```
-
-Ajoutons un test pour vérifier qu'à la réception d'un `ClientMessage` de type 'newMessage', notre repository contient
-bien notre nouveau message dans l'historique des messages.
-
-```typescript
-describe('new message event', () => {
-	it('should save the message in history', function() {
-		const repository = fakeRepositoryWithLinus();
-		const chatServer = new ChatServer(repository);
-		chatServer.onReceive({ type: 'newMessage', text: 'Bonjour tout le monde' });
-		expect(repository.history()).toEqual([{ author: linus(), text: 'Bonjour tout le monde' },]);
 	});
-});
-```
-
-Si votre IDE est bien configuré, il devrait vous indiquer qu'il n'est pas possible de passer ce message client à `onReceive()`
-
-Corrigeons ça :
-
-```typescript
-type JoinMessage = { name: string; type: 'join', authorId: string };
-type NewMessage = { text: string; type: 'newMessage', authorId: string };
-type ClientMessage = JoinMessage | NewMessage;
-export type ChatMessage = { author: Author, text: string };
-
-export class ChatServer {
-	...
-	onReceive(clientMessage: ClientMessage) {
-		switch (clientMessage.type) {
-            case 'join':
-		        ...
-				return;
-			case 'newMessage':
-				this._repository.addMessage({
-						author: {
-							id: clientMessage.authorId,
-							name: this._repository.getAuthorNameFor(clientMessage.authorId),
-						},
-						text: clientMessage.text,
-					},
-				);
-		}
-	}
-}
-```
-
-Branchons tout ça sur le code actuel dans le fichier `index.js` du serveur, on remplace :
-
-```javascript
-const messageHistory = []
-```
-
-par
-
-```javascript
-const repository = new SimpleMessagesRepository();
-const chatServer = new ChatServer(repository);
-```
-
-Et maintenant on branche notre chatServer dans le code legacy (./server/src/index.js) :
-
-```diff
--const messageHistory = []; // modèle de données
-+const repository = new SimpleMessagesRepository();
-+const chatServer = new ChatServer(repository);
- // connexion d'un nouveau client au serveur websocket
- // (déclenché par la ligne `const socket = io();` du client)
- io.on('connection', socket => {
-        console.log(`Nouvelle connexion du client ${socket.id}`);
--       socket.emit('messagesUpdated', messageHistory);
-+       socket.emit('messagesUpdated', repository.history());
-
-        // réception du nom de l'internaute
-        socket.on('join', name => {
--               socket.data.name = name;
-+               chatServer.onReceive({type: 'join', name, authorId: socket.id})
-        });
-
-        // réception d'un nouveau message
-        socket.on('newMessage', message => {
--               messageHistory.push({
--                       author: {
--                               id: socket.id,
--                               name: socket.data.name,
--                       },
--                       text: message,
--               });
-+               chatServer.onReceive({type: 'newMessage', text: message, authorId: socket.id})
-                // envoi de l'historique mis à jour à tous les clients connectés (broadcast)
--               io.emit('messagesUpdated', messageHistory);
-+               io.emit('messagesUpdated', repository.history());
-        });
-
-```
-
-Une fois tout transpilé en ES6, on peut relancer le serveur pour tester end to end avec un navigateur :
-1. **Remplacez la clé main de votre fichier package.json par la version compilée du code :**
-	```json
-	"main": "server/build/server/src/index.js",
 	```
-	Comme typescript compile nos modules ES6 en modules CommonJS, modifiez aussi la clé `"type"` :
-	```diff
-	- "type": "module",
-	+ "type": "commonjs",
-	```
-2. Si le système de modules change côté serveur, ce n'est pas le cas pour les fichiers du client (front) qui restent sur des modules ES6, **il faut donc modifier un peu la configuration de webpack :**
-	```diff
-	rules: [
-		{
-			test: /\.js$/, // tous les fichiers js ...
-			exclude: /node_modules/, // ... sauf le dossier node_modules ...
-			use: {
-				// ... seront compilés par babel !
-				loader: 'babel-loader',
-			},
-	+		type: 'javascript/esm', // permet l'utilisation des modules ES6
-		},
-	],
-	```
-3. **Dans un terminal lancez la compilation du serveur avec la commande `npm run watch:server`**
-4. **Dans un 2e terminal lancez le serveur avec la commande `npm run dev`**
-5. **Ouvrez la page http://localhost:8000 et vérifiez que tout fonctionne comme avant**
 
-Nous avons évoqué la notion de namespace sans l'utiliser. En java nous avons des packages pour éviter les conflits de nommage, si l'on souhaite par exemple avoir deux classes `Message` une pour définir les messages de chat, et l'autre pour définir des messages applicatifs. En java, on peut les ranger dans 2 packages différents et c'est l'import qui permettra d'avoir le bon. En typescript, il est possible de définir un espace de nommage :
+	Comme tout à l'heure, pour que ce nouveau test soit pris en compte, **stoppez puis relancez** la commande `npm run test:watch`. Et comme tout à l'heure aussi, le test est en **erreur**, à vous de le faire passer au vert !
 
-```typescript
-namespace Domain {
-  export type ChatMessage = { author: Author, text: string };
-  ...
-}
-```
+	Une fois le test au vert, si tout s'est bien passé, votre application doit maintenant afficher correctement les messages que vous tapez, sans rien changer d'autre dans le code :
 
-Pour utiliser ChatMessage, il faudra alors le préfixer de Domain.
+	<img src="images/readme/rendermessage-ok.png">
 
-```typescript
-import * as Domain from 'domain';
-...
-Domain.ChatMessage
-```
+## D.3. BroadcastChannel
 
-Nous avons maintenant un cœur domaine en ts et l'utilisation de nos lib externes en js ... Dans un contexte de clean architecture notre domaine est bien pure, nos adaptateurs le sont moins.
+**Pour faire en sorte qu'on se sente moins seul dans ce chat (_en attendant le prochain TP sur Node.js et Socket.io ..._) je vous propose d'utiliser la classe [`BroadcastChannel` _(mdn)_](https://developer.mozilla.org/fr/docs/Web/API/Broadcast_Channel_API) pour permettre de discuter entre 2 fenêtres/onglets différents du navigateur :**
 
-# Résumé
+<img src="images/readme/chat-broadcastchannel.png">
 
-En configurant le projet pour avoir à la fois du Typescript et du Javascript, nous avons eu (au détail près de la configuration précédente que nous aurions put faire avant) tout le temps un projet capable de partir en production à chaque commit.
+1. **A l'aide de la documentation de [`BroadcastChannel` _(mdn)_](https://developer.mozilla.org/fr/docs/Web/API/Broadcast_Channel_API) faites en sorte que l'on puisse envoyer et recevoir des messages d'une fenêtre à l'autre.**
 
-Le fait d'ajouter progressivement du code sans forcément l'activer est une pratique courante pour faire une migration, ajouter une fonctionnalité ou restructurer du code legacy.
+	<img src="images/readme/chat-broadcastchannel-melange.png">
 
-Côté Typescript nous avons vue :
+	Pour le moment les messages s'affichent toujours du même côté du chat et en jaune car notre domaine n'est pas capable de faire la différence entre les messages tapés par nous et ceux qu'on reçoit depuis le BroadcastChannel, c'est normal.
 
-* les classes
-* les interfaces
-* les types alias, notez que type alias et interface sont transpilés de la même façon en ES5 et ES6.
-* les namespaces
-* la façon de typer une Map
-* la façon de typer un tableau
-* la façon de typer des fonctions (paramètres et retour)
-* la façon de construire des instances de classes et des instances de type alias.
+1. **Pour faire la distinction entre les messages reçus et ceux envoyés, je vous propose d'ajouter une propriété `currentAuthor` dans la classe `ChatRepository`.**
 
-Côté jest nous avons vue :
+	L'objectif de cette propriété sera de modifier la méthode `addMessage` pour qu'elle ajoute dans chaque message une propriété `isCurrentAuthor` : si l'auteur du message courant est le même que le `currentAuthor` alors `isCurrentAuthor` est à `true`, sinon il est à `false`.
 
-* comment regrouper des tests de façon logique avec `describe`
-* comment écrire un test avec `it` qui est un alias de `test`
-* et la syntaxe des asserts
+	Faites la modification de `addMessage()`.
 
-Nous n'avons pas regardé de près toutes les focntions disponibles en sortie du `expect()` mais je vous laisse lire : https://jestjs.io/docs/expect#matchers
+	> _**NB :** le test `ChatRepository should save message` passe en erreur ce qui est normal puisque la "forme", de l'objet créé par addMessage a changé : on a maintenant une propriété `isCurrentAuthor` ! Vous allez régler ce problème dans le point suivant..._
 
-Notez que pour désactiver un test, par exemple dans le cadre d'une double boucle TDD, il "suffit" de renomer le test `xit` ou de remplacer `it(` par `it.skip(`
+2. **Corrigez le test "ChatRepository should save message" pour qu'il repasse au vert.**
+
+3. **L'erreur précédente, même si elle est maintenant corrigée, a fait apparaître un manque dans les tests de notre application :** on a rajouté une fonctionnalité (le `isCurrentAuthor`) mais sans la tester.
+
+   Ajoutez donc des tests pour les différentes combinaisons de `isCurrentAuthor` et de `addMessage` :
+   - `addMessage` du `currentAuthor`,
+   - `addMessage` de quelqu'un d'autre,
+   - 2 `addMessage` différents (_l'un du `currentAuthor`, l'autre de quelqu'un d'autre_)
+
+4. **Si tous vos tests sont OK on peut alors utiliser la propriété `isCurrentAuthor` dans la fonction `renderMessage()` :** la classe CSS `"me"` ne doit être ajoutée que si `isCurrentAuthor` vaut `true`.
+
+	A nouveau un test va passer au rouge : c'est normal car isCurrentAuthor n'est pas pris en compte dans le test `"renderMessage should return the right html markup"`.
+
+	Corrigez le test et ajoutez en un deuxième pour le cas où `isCurrentAuthor` est `true`.
+
+**Normalement ça y est votre chat "de base" doit fonctionner, avec une logique "métier" séparée de l'UI, et avec pas mal de tests unitaires opérationnels 👌👌👌**
 
 
+# E. Cahier des charges final
 
-
-
-
+**Maintenant que la base du chat fonctionne, et que vous savez faire des tests en JS, voyons si vous pouvez, ⚠️⚠️⚠️ EN TDD ⚠️⚠️⚠️ ajouter les fonctionnalités suivantes dans le domaine et donc dans votre application :**
+- vérifier que l'auteur n'est pas vide
+- vérifier qu'un message saisi n'est pas vide
+- limiter l'historique des messages aux 20 derniers messages
+- ajouter automatiquement la date du message
+- vérifier que si l'on reçoit deux messages dans le désordre (date plus ancienne en dernier), la liste est bien triée par date chronologique

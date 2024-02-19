@@ -5,19 +5,19 @@
 	"version": "0.2.0",
 	"configurations": [
 		{
-			"name": "Chrome Debug",
-			"type": "chrome",
-			"request": "launch",
-			"url": "http://localhost:8000",
-			"webRoot": "${workspaceFolder}"
-		},
-		{
 			"name": "Chromium Debug",
 			"type": "chrome",
 			"request": "launch",
 			"url": "http://localhost:8000",
 			"webRoot": "${workspaceFolder}",
 			"runtimeExecutable": "/bin/chromium"
+		},
+		{
+			"name": "Chrome Debug",
+			"type": "chrome",
+			"request": "launch",
+			"url": "http://localhost:8000",
+			"webRoot": "${workspaceFolder}"
 		},
 		{
 			"name": "Firefox Debug",

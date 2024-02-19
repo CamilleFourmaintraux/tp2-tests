@@ -4,7 +4,7 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1",
+    "test": "node --test --watch",
     "build": "webpack --mode=production",
     "watch": "webpack --mode=development --watch",
     "start": "webpack serve --mode=development"
@@ -12,6 +12,7 @@
   "author": "Thomas Fritsch <thomas.fritsch@univ-lille.fr> (https://gitlab.univ-lille.fr/thomas.fritsch)",
   "homepage": "https://gitlab.univ-lille.fr/jsae",
   "license": "ISC",
+  "type": "module",
   "devDependencies": {
     "@babel/cli": "^7.23.9",
     "@babel/core": "^7.23.9",

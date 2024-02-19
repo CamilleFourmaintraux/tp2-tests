@@ -55,6 +55,8 @@ h1 em {
 	background-image: linear-gradient(0, #08151ccc, #13222bcc);
 	box-shadow: 0 0 40px 0 #08151c;
 	backdrop-filter: blur(3px);
+	-webkit-scrollbar-color: #24313b transparent;
+	scrollbar-color: #24313b transparent;
 }
 
 .message-history article {
@@ -102,6 +104,9 @@ form input {
 	font-family: 'Motiva Sans', Helvetica, Arial, sans-serif;
 	font-size: 15px;
 	padding: 10px 10px;
+	&:focus {
+		outline: none;
+	}
 }
 form button {
 	border: none;

@@ -9,5 +9,9 @@ describe('ChatRepository', () => {
 		assert.deepStrictEqual(chatRepository.messageHistory, [
 			{ author: 'Walter', text: 'Say my name !', isCurrentAuthor: true },
 		]);
+		chatRepository.addMessage('Ok', null, false);
+		assert.deepStrictEqual(chatRepository.messageHistory.slice(-1), [
+			{ author: 'Anonymous', text: 'Ok', isCurrentAuthor: false },
+		]);
 	});
 });

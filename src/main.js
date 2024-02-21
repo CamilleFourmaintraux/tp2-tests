@@ -40,9 +40,10 @@ const newMessageForm = document.querySelector('.new-message-form'),
 function handleFormSubmit(event) {
 	event.preventDefault();
 	// envoie le nouveau message
-	chatRepository.addMessage(messageInput.value, userName, true);
-	bc.postMessage(chatRepository.messageHistory.slice(-1));
-	render();
+	if (chatRepository.addMessage(messageInput.value, userName, true)) {
+		bc.postMessage(chatRepository.messageHistory.slice(-1));
+		render();
+	}
 	// vide le champ de saisie
 	messageInput.value = '';
 	// remet le focus dans le champ de saisie

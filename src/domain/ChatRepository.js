@@ -4,6 +4,9 @@ export default class ChatRepository {
 	}
 
 	addMessage(text, author, isCurrentAuthor) {
+		if (text == null || text.length == 0) {
+			return false;
+		}
 		if (author == null || author.length == 0) {
 			author = 'Anonymous';
 		}
@@ -12,5 +15,6 @@ export default class ChatRepository {
 			author: author,
 			isCurrentAuthor: isCurrentAuthor,
 		});
+		return true;
 	}
 }

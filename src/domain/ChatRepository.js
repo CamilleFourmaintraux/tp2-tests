@@ -10,11 +10,27 @@ export default class ChatRepository {
 		if (author == null || author.length == 0) {
 			author = 'Anonymous';
 		}
-		this.messageHistory.push({
-			text: text,
-			author: author,
-			isCurrentAuthor: isCurrentAuthor,
-		});
+		if (this.messageHistory.length >= 20) {
+			this.messageHistory.shift();
+			this.messageHistory[19] = {
+				text: text,
+				author: author,
+				isCurrentAuthor: isCurrentAuthor,
+			};
+		} else {
+			this.messageHistory.push({
+				text: text,
+				author: author,
+				isCurrentAuthor: isCurrentAuthor,
+			});
+		}
+		console.log(this.messageHistory);
 		return true;
 	}
+
+	/*shift() {
+		for (let i = 0; i < this.messageHistory.length - 1; i++) {
+			this.messageHistory[i] = this.messageHistory[i + 1];
+		}
+	}*/
 }

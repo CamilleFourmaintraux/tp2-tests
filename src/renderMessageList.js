@@ -1,8 +1,19 @@
-export function renderMessage() {
-	return `<article class="me">
-				<p class="author">Auteur</p>
-				<p class="message">Message</p>
-			</article>`;
+export function renderMessage(message) {
+	let article = '<article>';
+	if (message.isCurrentAuthor) {
+		article = '<article class="me">';
+	}
+	return (
+		article +
+		`
+				<p class="author">` +
+		message.author +
+		`</p>
+				<p class="message">` +
+		message.text +
+		`</p>
+			</article>`
+	);
 }
 
 export default function renderMessageList(messages) {

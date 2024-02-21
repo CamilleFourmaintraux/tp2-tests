@@ -13,5 +13,8 @@ describe('ChatRepository', () => {
 		assert.deepStrictEqual(chatRepository.messageHistory.slice(-1), [
 			{ author: 'Anonymous', text: 'Ok', isCurrentAuthor: false },
 		]);
+		chatRepository.messageHistory = [];
+		chatRepository.addMessage('', 'Walter', true);
+		assert.deepStrictEqual(chatRepository.messageHistory, []);
 	});
 });

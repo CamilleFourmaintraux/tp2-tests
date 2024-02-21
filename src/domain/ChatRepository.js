@@ -16,12 +16,14 @@ export default class ChatRepository {
 				text: text,
 				author: author,
 				isCurrentAuthor: isCurrentAuthor,
+				date: Date.now(),
 			};
 		} else {
 			this.messageHistory.push({
 				text: text,
 				author: author,
 				isCurrentAuthor: isCurrentAuthor,
+				date: Date.now(),
 			});
 		}
 		console.log(this.messageHistory);
